@@ -127,6 +127,17 @@
   }
   #qty-num { min-width: 40px; text-align: center; font-size: 26px; font-weight: 800; }
   .modal .pay { color: #fff; background: linear-gradient(90deg, var(--pink), #8a2bff); box-shadow: 0 0 18px rgba(255, 43, 214, .5); }
+
+  /* Доставка */
+  .delivery-box { display: flex; gap: 8px; margin-bottom: 10px; }
+  .delivery-option {
+    flex: 1; padding: 10px; border-radius: 12px; text-align: center; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); font-size: 13px; transition: .2s;
+  }
+  .delivery-option.active {
+    border-color: var(--lime); color: var(--lime); box-shadow: 0 0 10px rgba(182, 255, 0, .3);
+  }
+  .delivery-option small { display: block; margin-top: 4px; opacity: 0.7; }
 </style>
 </head>
 <body>
@@ -159,6 +170,13 @@
       <button class="clear" onclick="clearCart()">Очистить</button>
     </div>
   </div>
+  
+  <div class="delivery-box">
+    <div class="delivery-option active" data-delivery="pickup" onclick="setDelivery('pickup')">Самовывоз<br><small>0 ₽</small></div>
+    <div class="delivery-option" data-delivery="academ" onclick="setDelivery('academ')">По Академу<br><small>50 ₽</small></div>
+    <div class="delivery-option" data-delivery="out" onclick="setDelivery('out')">За Академ<br><small>100 ₽</small></div>
+  </div>
+
   <div class="promo">
     <input id="promo" placeholder="ПРОМОКОД">
     <button onclick="applyPromo()">Применить</button>
@@ -260,6 +278,8 @@ let discount = 0;
 let promoUsed = "";
 let modalId = null;
 let modalQty = 1;
+let deliveryType = "pickup";
+const DELIVERY_COST = { pickup: 0, academ: 50, out: 100 };
 
 $("banner").textContent = BANNER_TEXT;
 
@@ -342,7 +362,25 @@ function cartSum() {
 function updateCart() {
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   $("count-label").textContent = count ? `Товаров в корзине: ${count}` : "Корзина пуста";
-  $("total").textContent = `${Math.round(cartSum() * (1 - discount))} ₽`;
+  
+  const baseSum = cartSum();
+  const deliveryCost = baseSum > 0 ? DELIVERY_COST[deliveryType] : 0;
+  const finalTotal = Math.round(baseSum * (1 - discount)) + deliveryCost;
+  
+  $("total").textContent = `${finalTotal} ₽`;
+}
+
+function setDelivery(type) {
+  if (type !== "pickup" && cartSum() < 50) {
+    msg("Доставка доступна при заказе от 50 ₽");
+    return;
+  }
+  deliveryType = type;
+  document.querySelectorAll(".delivery-option").forEach(el => {
+    el.classList.toggle("active", el.dataset.delivery === type);
+  });
+  updateCart();
+  buzz("success");
 }
 
 function clearCart() { cart = {}; updateCart(); }
@@ -366,15 +404,30 @@ function applyPromo() {
 function checkout() {
   if (!Object.keys(cart).length) { msg("Корзина пуста! Добавьте товары."); return; }
 
+  if (deliveryType !== "pickup" && cartSum() < 50) {
+    msg("Доставка доступна при заказе от 50 ₽");
+    return;
+  }
+
   const items = Object.entries(cart).map(([id, n]) => {
     const p = products.find(x => x.id == id);
     return `${p.title} (${n} шт.) - ${p.price * n} ₽`;
   });
 
+  const baseSum = cartSum();
+  const deliveryCost = DELIVERY_COST[deliveryType];
+  const deliveryNames = {
+    pickup: "Самовывоз (0 ₽)",
+    academ: "По Академу (50 ₽)",
+    out: "За Академ (100 ₽)"
+  };
+
   const order = {
     action: "checkout",
     items: items,
-    total: Math.round(cartSum() * (1 - discount)),
+    delivery: deliveryNames[deliveryType],
+    delivery_price: deliveryCost,
+    total: Math.round(baseSum * (1 - discount)) + deliveryCost,
     promo: promoUsed || "Нет",
   };
 
