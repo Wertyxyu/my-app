@@ -39,6 +39,13 @@
     box-shadow: 0 0 18px rgba(0, 240, 255, .45);
   }
 
+  .manager-text {
+    text-align: center; font-size: 13px; color: var(--hint); margin-bottom: 14px; padding: 0 10px; line-height: 1.4;
+  }
+  .manager-text a {
+    color: var(--cyan); font-weight: bold; text-decoration: none;
+  }
+
   /* Поиск и категории */
   .search, .cats { max-width: 600px; margin: 0 auto 14px; }
   .search input {
@@ -143,7 +150,14 @@
 <body>
 
 <h1>Gustoy_Batya</h1>
+
 <div class="banner" id="banner"></div>
+
+<!-- Текст про менеджера -->
+<div class="manager-text">
+  Если у вас нет юзернейма в Telegram, напишите нашему менеджеру для оформления заказа: 
+  <a href="#" id="manager-link" target="_blank">@manager_username</a>
+</div>
 
 <div class="search"><input id="search" placeholder="Поиск товаров..."></div>
 
@@ -201,6 +215,9 @@
 /* =====================================================================
    ⚙️ НАСТРОЙКИ — ТОЛЬКО ЭТОТ БЛОК НУЖНО МЕНЯТЬ
    ===================================================================== */
+
+// Впиши сюда юзернейм менеджера БЕЗ @ (например, "Gustoy_Batya_Helper")
+const MANAGER_USERNAME = "Ваш_Менеджер"; 
 
 // Текст акции вверху
 const BANNER_TEXT = "🔥 АКЦИЯ: скидка 10% при оплате наличными! по промокоду Налл";
@@ -270,6 +287,13 @@ if (tg) { tg.ready(); tg.expand(); }
 const $ = (id) => document.getElementById(id);
 const msg = (text) => (tg ? tg.showAlert(text) : alert(text));
 const buzz = (type) => { if (tg) tg.HapticFeedback.notificationOccurred(type); };
+
+// Ссылка на менеджера
+const managerLink = $("manager-link");
+if (managerLink) {
+  managerLink.href = `https://t.me/${MANAGER_USERNAME}`;
+  managerLink.textContent = `@${MANAGER_USERNAME}`;
+}
 
 let cart = {};            // { номер товара: количество }
 let category = "all";
